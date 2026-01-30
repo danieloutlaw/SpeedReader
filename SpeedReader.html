@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeedReader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600&family=JetBrains+Mono:wght@500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0d0d0f;
+            --bg-secondary: #161619;
+            --bg-tertiary: #1e1e22;
+            --text-primary: #f0ebe3;
+            --text-secondary: #8a8a8f;
+            --text-muted: #5a5a5f;
+            --accent: #e8a849;
+            --accent-glow: rgba(232, 168, 73, 0.4);
+            --accent-dim: #b8843a;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+        }
+
+        .light-theme {
+            --bg-primary: #faf8f5;
+            --bg-secondary: #f0ede8;
+            --bg-tertiary: #e8e4dd;
+            --text-primary: #1a1a1d;
+            --text-secondary: #6a6a6f;
+            --text-muted: #9a9a9f;
+            --accent: #c4842d;
+            --accent-glow: rgba(196, 132, 45, 0.3);
+            --accent-dim: #a06d24;
+            --border: rgba(0, 0, 0, 0.08);
+            --border-hover: rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.4s ease, color 0.4s ease;
+            overflow: hidden;
+        }
+
+        .bg-texture {
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(ellipse at 50% 0%, rgba(232, 168, 73, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(232, 168, 73, 0.02) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 40px 32px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 48px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Crimson Pro', serif;
+            font-weight: 600;
+            font-size: 18px;
+            color: var(--bg-primary);
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .input-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-section.hidden {
+            display: none;
+        }
+
+        .input-wrapper {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 24px;
+        }
+
+        textarea {
+            flex: 1;
+            min-height: 280px;
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 300;
+            line-height: 1.7;
+            resize: none;
+            transition: all 0.2s ease;
+        }
+
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+            color: var(--bg-primary);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--border-hover);
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .shortcuts-hint {
+            margin-top: 32px;
+            padding: 20px 24px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .shortcuts-hint h3 {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 12px;
+        }
+
+        .shortcuts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px 24px;
+        }
+
+        .shortcut {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .key {
+            padding: 4px 8px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-primary);
+            min-width: 28px;
+            text-align: center;
+        }
+
+        .reading-section {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+        }
+
+        .reading-section.active {
+            display: flex;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .word-display {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+            position: relative;
+        }
+
+        .focus-frame {
+            position: relative;
+            padding: 40px 80px;
+        }
+
+        .focus-line {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 20px;
+            background: var(--accent);
+            opacity: 0.6;
+        }
+
+        .focus-line.top {
+            top: 0;
+        }
+
+        .focus-line.bottom {
+            bottom: 0;
+        }
+
+        .word-container {
+            font-family: 'Crimson Pro', serif;
+            font-size: 4rem;
+            font-weight: 400;
+            display: flex;
+            letter-spacing: 0.02em;
+            position: relative;
+        }
+
+        .word-prefix, .word-suffix {
+            color: var(--text-primary);
+        }
+
+        .word-orp {
+            color: var(--accent);
+            text-shadow: 0 0 30px var(--accent-glow);
+            position: relative;
+        }
+
+        .controls {
+            padding: 32px 0 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .transport-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 28px;
+        }
+
+        .transport-btn {
+            width: 48px;
+            height: 48px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .transport-btn:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+
+        .transport-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .transport-btn.play-pause {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+            border: none;
+            border-radius: 50%;
+            color: var(--bg-primary);
+        }
+
+        .transport-btn.play-pause:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 24px var(--accent-glow);
+        }
+
+        .transport-btn.play-pause svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .speed-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .speed-slider {
+            width: 200px;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .speed-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .speed-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: var(--accent);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .speed-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            min-width: 90px;
+        }
+
+        .progress-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .progress-track {
+            flex: 1;
+            max-width: 400px;
+            height: 4px;
+            background: var(--bg-tertiary);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: width 0.1s ease;
+        }
+
+        .progress-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            min-width: 80px;
+        }
+
+        .secondary-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .secondary-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 400;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .secondary-btn:hover {
+            background: var(--bg-secondary);
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+
+        .secondary-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 24px 20px;
+            }
+
+            .word-container {
+                font-size: 2.5rem;
+            }
+
+            .focus-frame {
+                padding: 30px 40px;
+            }
+
+            .shortcuts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .transport-btn.play-pause {
+                width: 56px;
+                height: 56px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-texture"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">S</div>
+                <h1>SpeedReader</h1>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="pasteBtn" title="Paste & Read (V)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="themeToggle" title="Toggle theme">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/>
+                        <line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/>
+                        <line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="input-section" id="inputSection">
+            <div class="input-wrapper">
+                <textarea id="textInput" placeholder="Paste your text here to begin speed reading..."></textarea>
+            </div>
+
+            <div class="input-actions">
+                <button class="btn btn-primary" id="startBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    Start Reading
+                </button>
+            </div>
+
+            <div class="shortcuts-hint">
+                <h3>Keyboard Shortcuts</h3>
+                <div class="shortcuts-grid">
+                    <div class="shortcut"><span class="key">Space</span> Play / Pause</div>
+                    <div class="shortcut"><span class="key">←</span> Previous word</div>
+                    <div class="shortcut"><span class="key">→</span> Next word</div>
+                    <div class="shortcut"><span class="key">↑</span> Speed up</div>
+                    <div class="shortcut"><span class="key">↓</span> Slow down</div>
+                    <div class="shortcut"><span class="key">Home</span> Go to start</div>
+                    <div class="shortcut"><span class="key">End</span> Go to end</div>
+                    <div class="shortcut"><span class="key">V</span> Read clipboard</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="reading-section" id="readingSection">
+            <div class="word-display">
+                <div class="focus-frame">
+                    <div class="focus-line top"></div>
+                    <div class="word-container" id="wordContainer">
+                        <span class="word-prefix" id="wordPrefix"></span>
+                        <span class="word-orp" id="wordOrp"></span>
+                        <span class="word-suffix" id="wordSuffix"></span>
+                    </div>
+                    <div class="focus-line bottom"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="transport-controls">
+                    <button class="transport-btn" id="startTextBtn" title="Go to start (Home)">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+                        </svg>
+                    </button>
+                    <button class="transport-btn" id="backBtn" title="Previous word (←)">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+                        </svg>
+                    </button>
+                    <button class="transport-btn play-pause" id="playPauseBtn" title="Play/Pause (Space)">
+                        <svg viewBox="0 0 24 24" fill="currentColor" id="playIcon">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                    </button>
+                    <button class="transport-btn" id="forwardBtn" title="Next word (→)">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                    </button>
+                    <button class="transport-btn" id="endTextBtn" title="Go to end (End)">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7zM19 5h-2v14h2z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="speed-control">
+                    <span class="speed-label">Speed</span>
+                    <input type="range" id="speedSlider" class="speed-slider" min="100" max="1000" value="300" step="25">
+                    <span class="speed-value" id="speedValue">300 WPM</span>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <span class="progress-text" id="progress">0 / 0</span>
+                </div>
+
+                <div class="secondary-actions">
+                    <button class="secondary-btn" id="newTextBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        New Text
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('textInput');
+        const startBtn = document.getElementById('startBtn');
+        const pasteBtn = document.getElementById('pasteBtn');
+        const inputSection = document.getElementById('inputSection');
+        const readingSection = document.getElementById('readingSection');
+        const wordPrefix = document.getElementById('wordPrefix');
+        const wordOrp = document.getElementById('wordOrp');
+        const wordSuffix = document.getElementById('wordSuffix');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playIcon = document.getElementById('playIcon');
+        const backBtn = document.getElementById('backBtn');
+        const forwardBtn = document.getElementById('forwardBtn');
+        const startTextBtn = document.getElementById('startTextBtn');
+        const endTextBtn = document.getElementById('endTextBtn');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const progress = document.getElementById('progress');
+        const progressFill = document.getElementById('progressFill');
+        const newTextBtn = document.getElementById('newTextBtn');
+        const themeToggle = document.getElementById('themeToggle');
+
+        let words = [];
+        let currentIndex = 0;
+        let isPlaying = false;
+        let intervalId = null;
+        let wpm = 300;
+
+        const playIconSvg = '<polygon points="5 3 19 12 5 21 5 3"/>';
+        const pauseIconSvg = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('speedreader-theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+            }
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            const isLight = document.body.classList.contains('light-theme');
+            localStorage.setItem('speedreader-theme', isLight ? 'light' : 'dark');
+        }
+
+        function calculateOrpPosition(word) {
+            const len = word.length;
+            if (len <= 1) return 0;
+            if (len <= 3) return 0;
+            if (len <= 5) return 1;
+            if (len <= 9) return 2;
+            if (len <= 13) return 3;
+            return Math.floor(len / 4);
+        }
+
+        function displayWord(word) {
+            const orpPos = calculateOrpPosition(word);
+            const prefix = word.substring(0, orpPos);
+            const orp = word.charAt(orpPos);
+            const suffix = word.substring(orpPos + 1);
+
+            wordPrefix.textContent = prefix;
+            wordOrp.textContent = orp;
+            wordSuffix.textContent = suffix;
+        }
+
+        function updateProgress() {
+            progress.textContent = `${currentIndex + 1} / ${words.length}`;
+            const percentage = words.length > 0 ? ((currentIndex + 1) / words.length) * 100 : 0;
+            progressFill.style.width = `${percentage}%`;
+        }
+
+        function showWord() {
+            if (currentIndex < words.length) {
+                displayWord(words[currentIndex]);
+                updateProgress();
+            }
+        }
+
+        function nextWord() {
+            if (currentIndex < words.length - 1) {
+                currentIndex++;
+                showWord();
+            } else {
+                pause();
+            }
+        }
+
+        function prevWord() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                showWord();
+            }
+        }
+
+        function goToStart() {
+            pause();
+            currentIndex = 0;
+            showWord();
+        }
+
+        function goToEnd() {
+            pause();
+            currentIndex = words.length - 1;
+            showWord();
+        }
+
+        function play() {
+            if (words.length === 0) return;
+            isPlaying = true;
+            playIcon.innerHTML = pauseIconSvg;
+            const interval = 60000 / wpm;
+            intervalId = setInterval(() => {
+                nextWord();
+                if (currentIndex >= words.length - 1) {
+                    pause();
+                }
+            }, interval);
+        }
+
+        function pause() {
+            isPlaying = false;
+            playIcon.innerHTML = playIconSvg;
+            if (intervalId) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+        }
+
+        function togglePlayPause() {
+            if (isPlaying) {
+                pause();
+            } else {
+                play();
+            }
+        }
+
+        function updateSpeed(newWpm) {
+            wpm = newWpm;
+            speedValue.textContent = `${wpm} WPM`;
+            if (isPlaying) {
+                pause();
+                play();
+            }
+        }
+
+        function startReadingWithText(text) {
+            text = text.trim();
+            if (!text) return;
+
+            words = text.split(/\s+/).filter(w => w.length > 0);
+            if (words.length === 0) return;
+
+            currentIndex = 0;
+            inputSection.classList.add('hidden');
+            readingSection.classList.add('active');
+            showWord();
+            play();
+        }
+
+        function startReading() {
+            const text = textInput.value.trim();
+            if (!text) return;
+
+            words = text.split(/\s+/).filter(w => w.length > 0);
+            if (words.length === 0) return;
+
+            currentIndex = 0;
+            inputSection.classList.add('hidden');
+            readingSection.classList.add('active');
+            showWord();
+        }
+
+        async function readFromClipboard() {
+            const text = await navigator.clipboard.readText();
+            startReadingWithText(text);
+        }
+
+        function backToInput() {
+            pause();
+            words = [];
+            currentIndex = 0;
+            inputSection.classList.remove('hidden');
+            readingSection.classList.remove('active');
+        }
+
+        startBtn.addEventListener('click', startReading);
+        pasteBtn.addEventListener('click', readFromClipboard);
+        playPauseBtn.addEventListener('click', togglePlayPause);
+        backBtn.addEventListener('click', prevWord);
+        forwardBtn.addEventListener('click', nextWord);
+        startTextBtn.addEventListener('click', goToStart);
+        endTextBtn.addEventListener('click', goToEnd);
+        newTextBtn.addEventListener('click', backToInput);
+        themeToggle.addEventListener('click', toggleTheme);
+
+        speedSlider.addEventListener('input', (e) => {
+            updateSpeed(parseInt(e.target.value, 10));
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target === textInput) return;
+
+            switch (e.code) {
+                case 'Space':
+                    e.preventDefault();
+                    if (readingSection.classList.contains('active')) {
+                        togglePlayPause();
+                    }
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    if (readingSection.classList.contains('active')) {
+                        prevWord();
+                    }
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    if (readingSection.classList.contains('active')) {
+                        nextWord();
+                    }
+                    break;
+                case 'ArrowUp':
+                    e.preventDefault();
+                    if (wpm < 1000) {
+                        const newWpm = Math.min(1000, wpm + 25);
+                        speedSlider.value = newWpm;
+                        updateSpeed(newWpm);
+                    }
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    if (wpm > 100) {
+                        const newWpm = Math.max(100, wpm - 25);
+                        speedSlider.value = newWpm;
+                        updateSpeed(newWpm);
+                    }
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    if (readingSection.classList.contains('active')) {
+                        goToStart();
+                    }
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    if (readingSection.classList.contains('active')) {
+                        goToEnd();
+                    }
+                    break;
+                case 'KeyV':
+                    e.preventDefault();
+                    readFromClipboard();
+                    break;
+            }
+        });
+
+        loadTheme();
+    </script>
+</body>
+</html>
